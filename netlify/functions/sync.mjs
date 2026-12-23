@@ -24,6 +24,15 @@ const json = (data, status = 200) => new Response(JSON.stringify(data), {
 const stamp = (ms) => String(ms).padStart(15, '0');
 const keyTime = (key) => Number(key.split('/log/')[1].slice(0, 15));
 const store = () => getStore({ name: 'ausgaben-sync', consistency: 'strong' });
+/** Viele Blobs gleichzeitig lesen (statt nacheinander – sonst läuft die Funktion bei vielen Einträgen in die Zeitgrenze) */
+async function getAll(s, keys, n = 25) {
+  const out = new Array(keys.length);
+  for (let i = 0; i < keys.length; i += n) {
+    const part = await Promise.all(keys.slice(i, i + n).map((k) => s.get(k, { type: 'json' })));
+    part.forEach((v, j) => { out[i + j] = v || []; });
+  }
+  return out;
+}
 
 async function push(hid, items) {
   if (!Array.isArray(items) || items.length > 1000) return json({ error: 'Ungültige Daten' }, 400);
@@ -48,8 +57,8 @@ async function compact(s, hid, keys) {
   const old = keys.filter((k) => keyTime(k) < cutoff);
   if (old.length < 200) return;
   const merged = new Map();
-  for (const k of old) {
-    const rows = (await s.get(k, { type: 'json' })) || [];
+  const all = await getAll(s, old);
+  for (const rows of all) {
     for (const r of rows) {
       const id = `${r.kind}:${r.id}`;
       const cur = merged.get(id);
@@ -66,25 +75,32 @@ async function compact(s, hid, keys) {
   const t = keyTime(old[old.length - 1]);
   const names = parts.map((_, i) => `${hid}/log/${stamp(t - (parts.length - 1 - i))}-snapshot`);
   for (let i = 0; i < parts.length; i++) await s.setJSON(names[i], parts[i]);
-  for (const k of old) if (!names.includes(k)) await s.delete(k);
+  for (let i = 0; i < parts.length; i++) { const back = await s.get(names[i], { type: 'json' }); if (!back || back.length !== parts[i].length) return; } // erst prüfen, dann aufräumen
+  const del = old.filter((k) => !names.includes(k));
+  for (let i = 0; i < del.length; i += 25) await Promise.all(del.slice(i, i + 25).map((k) => s.delete(k)));
 }
 
 async function pull(hid, since) {
   const sinceMs = Date.parse(since || '1970-01-01T00:00:00Z');
   if (!Number.isFinite(sinceMs)) return json({ error: 'Ungültiger Zeitpunkt' }, 400);
   const s = store();
-  const { blobs } = await s.list({ prefix: `${hid}/log/` });
-  const keys = blobs.map((b) => b.key).sort();
-  const rows = []; let bytes = 0;
-  for (const k of keys) {
-    const t = keyTime(k);
-    if (t <= sinceMs) continue;
-    const batch = (await s.get(k, { type: 'json' })) || [];
-    const updated_at = new Date(t).toISOString();
-    for (const r of batch) { rows.push({ ...r, updated_at }); bytes += (r.data && typeof r.data.e === "string" ? r.data.e.length : 0) + 200; }
-    if (rows.length >= PAGE || bytes > 3_500_000) break; // Rest beim nächsten Abruf (Antwort-Grenze der Funktionen)
+  let keys = (await s.list({ prefix: `${hid}/log/` })).blobs.map((b) => b.key).sort();
+  if (keys.length > 400) { // zusammenfassen – abwarten, damit es nicht jedes Mal halb abgebrochen wird
+    try { await compact(s, hid, keys); keys = (await s.list({ prefix: `${hid}/log/` })).blobs.map((b) => b.key).sort(); } catch { /* nächstes Mal */ }
   }
-  if (keys.length > 400) compact(s, hid, keys).catch(() => {});
+  const want = keys.filter((k) => keyTime(k) > sinceMs);
+  const rows = []; let bytes = 0;
+  for (let i = 0; i < want.length; i += 25) {
+    const chunk = want.slice(i, i + 25), got = await getAll(s, chunk);
+    let stop = false;
+    for (let j = 0; j < chunk.length; j++) {
+      const k = chunk[j], t = keyTime(k), batch = got[j];
+      const updated_at = new Date(t).toISOString();
+      for (const r of batch) { rows.push({ ...r, updated_at }); bytes += (r.data && typeof r.data.e === 'string' ? r.data.e.length : 0) + 200; }
+      if (rows.length >= PAGE || bytes > 3_500_000) { stop = true; break; } // Rest beim nächsten Abruf (Antwort-Grenze der Funktionen)
+    }
+    if (stop) break;
+  }
   return json(rows);
 }
 
@@ -93,9 +109,7 @@ async function stats(hid) {
   const s = store();
   const { blobs } = await s.list({ prefix: `${hid}/log/` });
   const latest = new Map();
-  for (const b of blobs.map((x) => x.key).sort()) {
-    for (const r of ((await s.get(b, { type: 'json' })) || [])) latest.set(`${r.kind}:${r.id}`, r);
-  }
+  for (const rows of await getAll(s, blobs.map((x) => x.key).sort())) for (const r of rows) latest.set(`${r.kind}:${r.id}`, r);
   const out = {};
   for (const r of latest.values()) if (!r.deleted) out[r.kind] = (out[r.kind] || 0) + 1;
   return json(out);
