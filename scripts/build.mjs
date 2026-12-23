@@ -9,6 +9,8 @@ const needed = [...JSON.parse(sw.match(/const ASSETS = (\[.*?\]);/)[1].replace(/
   ...[...fs.readFileSync('index.html', 'utf8').matchAll(/<script src="([^":]+)"/g)].map((m) => m[1])];
 const missing = needed.filter((f) => !files.includes(f));
 if (missing.length) throw new Error('Fehlt im Build: ' + missing.join(', '));
+// Schutz: Die Server-Funktionen brauchen ihre Pakete (sonst antworten alle mit 502) → vorher „npm install“
+for (const dep of Object.keys(JSON.parse(fs.readFileSync('package.json', 'utf8')).dependencies || {})) if (!fs.existsSync(`node_modules/${dep}/package.json`)) throw new Error(`Paket „${dep}“ fehlt – bitte zuerst „npm install“ ausführen`);
 fs.rmSync('dist', { recursive: true, force: true });
 fs.mkdirSync('dist/fonts', { recursive: true });
 for (const f of files) fs.copyFileSync(f, `dist/${f}`);
