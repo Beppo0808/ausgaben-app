@@ -125,19 +125,39 @@ const Kitchen = (() => {
   }
 
   // ---------- Essensplan ----------
-  const days = (n = 7) => Array.from({ length: n }, (_, i) => { const d = new Date(); d.setDate(d.getDate() + i); return iso(d); });
+  const addDays = (d, n) => { const x = new Date(d + 'T12:00'); x.setDate(x.getDate() + n); return iso(x); };
+  const days = (n = 7, from = today()) => Array.from({ length: n }, (_, i) => addDays(from, i));
+  let planFrom = '';
+  /** Erster Tag nach dem letzten geplanten Tag (für den nächsten Plan) */
+  const nextFree = () => { const last = plan().map((e) => e.date).filter((d) => d >= today()).sort().pop(); return last ? addDays(last, 1) : today(); };
+  const WDAYS = [/^so(nntag)?\b/i, /^mo(ntag)?\b/i, /^di(enstag)?\b/i, /^mi(ttwoch)?\b/i, /^do(nnerstag)?\b/i, /^fr(eitag)?\b/i, /^sa(mstag)?\b/i];
+  const dlong = (d) => new Date(d + 'T12:00').toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit' });
+  function askChoice(title, text, buttons) {
+    return new Promise((res) => {
+      const d = document.createElement('dialog');
+      d.innerHTML = `<div><h2>${esc(title)}</h2><p style="white-space:pre-line">${esc(text)}</p><div class="cat-picks">${buttons.map(([v, l, c]) => `<button type="button" class="btn ${c || ''}" data-v="${v}">${esc(l)}</button>`).join('')}</div></div>`;
+      let val = '';
+      d.addEventListener('click', (e) => { const b = e.target.closest('[data-v]'); if (b) { val = b.dataset.v; d.close(); } });
+      d.addEventListener('close', () => { d.remove(); res(val); });
+      document.body.appendChild(d); d.showModal();
+    });
+  }
   const entry = (date, slot) => plan().find((e) => e.date === date && e.slot === slot);
   const recipeById = (id) => Shop._allRecipes().find((x) => x.id === id);
   function renderPlan() {
     const box = $('#planBox'); if (!box) return;
     const wd = (d) => new Date(d + 'T12:00').toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit' });
+    const from = planFrom || today();
     box.innerHTML = `<div class="card"><div class="card-head"><h2>📅 Essensplan</h2></div>
+        <div class="plan-nav"><button type="button" class="btn btn-sm" data-pnav="-7" aria-label="Woche zurück">◀</button>
+          <label class="plan-jump">${esc(dshort(from))} – ${esc(dshort(addDays(from, 6)))}<input type="date" id="planJump" value="${from}" aria-label="Datum wählen"></label>
+          <button type="button" class="btn btn-sm" data-pnav="7" aria-label="Woche vor">▶</button>${from !== today() ? '<button type="button" class="btn btn-sm btn-ghost" data-pnav="0">Heute</button>' : ''}</div>
         <div class="btn-row"><button type="button" class="btn btn-primary" id="planToList">🛒 Fehlende Zutaten auf die Liste</button></div>
         <div class="btn-row"><button type="button" class="btn btn-sm" id="gemOut">📋 Für Gemini kopieren</button><button type="button" class="btn btn-sm" id="gemIn">📥 Plan aus Gemini einfügen</button></div>
         <div class="btn-row"><button type="button" class="btn btn-ghost btn-sm" id="kPrefs">🩺 Gesundheit & Vorlieben</button></div>
         ${pendingRid ? `<p class="pantry-soon">📅 Jetzt das Feld antippen, wo „${esc((recipeById(pendingRid) || {}).title || '')}“ hin soll.</p>` : ''}
         <p class="hint">Feld antippen = Rezept wählen oder frei eintragen. Fehlende Zutaten = Rezepte im Plan minus Vorrat minus Einkaufsliste.</p></div>
-      ${days(7).map((d) => `<div class="plan-day"><div class="plan-date">${esc(wd(d))}${d === today() ? ' · heute' : ''}</div>${Object.entries(SLOTS).map(([s, l]) => {
+      ${days(7, from).map((d) => `<div class="plan-day"><div class="plan-date">${esc(wd(d))}${d === today() ? ' · heute' : ''}</div>${Object.entries(SLOTS).map(([s, l]) => {
         const e = entry(d, s); const r = e && e.rid ? recipeById(e.rid) : null; const w = r ? worst(checkRecipe(r)) : e && e.text ? worst(checkRecipe({ title: e.text })) : '';
         return `<button type="button" class="plan-cell${e ? ' set' : ''}" data-d="${d}" data-s="${s}"><small>${l}</small><span>${e ? esc(r ? r.title : e.text) : '—'}</span>${w ? `<i class="dot ${w}"></i>` : ''}${e && e.note ? `<em>${esc(e.note)}</em>` : ''}</button>`; }).join('')}</div>`).join('')}`;
   }
@@ -195,8 +215,8 @@ const Kitchen = (() => {
   }
 
   // ---------- Gemini-Brücke ----------
-  function geminiText(nDays) {
-    const ds = days(nDays);
+  function geminiText(nDays, from = nextFree()) {
+    const ds = days(nDays, from);
     const ppl = persons().map((who) => {
       const h = health(who); const parts = [];
       if (h.diag.length) parts.push('Diagnosen/Ernährung: ' + h.diag.map((d) => ({ insulin: 'Insulinresistenz/Diabetes', divert: 'Divertikulose', bp: 'Bluthochdruck', chol: 'erhöhte Blutfette', weight: 'möchte abnehmen', kidney: 'nierenschonend', protein: 'eiweißreich essen', lactose: 'Laktoseintoleranz', gluten: 'Zöliakie/Gluten' }[d] || d)).join(', '));
@@ -231,9 +251,9 @@ WICHTIG – Antwortformat, damit meine App es einlesen kann:
   }
   const clean = (s) => String(s || '').replace(/\\([*_#[\]()!|.-])/g, '$1').replace(/\*\*|__/g, '').replace(/(^|\s)\*(\S[^*]*?)\*(?=\s|$|[.,;:])/g, '$1$2').replace(/\[([^\]]+)\]\([^)]*\)/g, '$1').replace(/\s+/g, ' ').trim();
   /** Gemini-Antwort einlesen: Tabelle → Plan, „### Laden“ + „- [ ] …“ → Einkaufsliste */
-  function importGemini(raw) {
+  function importGemini(raw, start = nextFree()) {
     const lines = String(raw || '').replace(/\r/g, '').split('\n');
-    let cols = null, planN = 0; const year = new Date().getFullYear();
+    let cols = null; const rows = []; const year = new Date().getFullYear(); let cursor = start;
     // Tabelle (auch wenn Gemini sie in eine Zeile gepackt hat: „| … | | … |“)
     const tableRows = lines.flatMap((l) => (/\|.*\|/.test(l) ? l.split(/\|\s*\|(?=\s*\*{0,2}\s*[A-Za-zÄÖÜ0-9])/).map((x) => (x.trim().startsWith('|') ? x : '|' + x)) : []));
     for (const l of tableRows) {
@@ -244,12 +264,21 @@ WICHTIG – Antwortformat, damit meine App es einlesen kann:
         continue;
       }
       if (!cols || cells.every((c) => /^:?-+:?$/.test(c))) continue;
-      const dm = cells[0].match(/(\d{1,2})\.\s?(\d{1,2})\.?(\d{2,4})?/); if (!dm) continue;
-      let y = dm[3] ? (+dm[3] < 100 ? 2000 + +dm[3] : +dm[3]) : year;
-      let d = `${y}-${dm[2].padStart(2, '0')}-${dm[1].padStart(2, '0')}`;
-      if (!dm[3] && daysSince(d) > 200) d = `${y + 1}${d.slice(4)}`; // Jahreswechsel
+      const dm = cells[0].match(/(\d{1,2})\.\s?(\d{1,2})\.?(\d{2,4})?/);
+      let d;
+      if (dm) {
+        const y = dm[3] ? (+dm[3] < 100 ? 2000 + +dm[3] : +dm[3]) : year;
+        d = `${y}-${dm[2].padStart(2, '0')}-${dm[1].padStart(2, '0')}`;
+        if (!dm[3] && daysSince(d) > 200) d = `${y + 1}${d.slice(4)}`; // Jahreswechsel
+      } else {
+        const wi = WDAYS.findIndex((re) => re.test(cells[0].trim())), tn = cells[0].match(/^tag\s*(\d{1,2})/i);
+        if (tn) d = addDays(start, +tn[1] - 1);
+        else if (wi > -1) { d = cursor; while (new Date(d + 'T12:00').getDay() !== wi) d = addDays(d, 1); } // „Freitag“ → nächster Freitag ab Planbeginn
+        else continue;
+      }
+      cursor = addDays(d, 1);
       const note = cols.n > -1 ? cells[cols.n] : '';
-      for (const s of ['f', 'm', 'a']) if (cols[s] > -1 && cells[cols[s]] && !/^[-–—]$/.test(cells[cols[s]])) { setEntry(d, s, { text: cells[cols[s]].slice(0, 160), note: s === 'm' ? note.slice(0, 160) : '' }); planN++; }
+      for (const s of ['f', 'm', 'a']) if (cols[s] > -1 && cells[cols[s]] && !/^[-–—]$/.test(cells[cols[s]])) rows.push({ d, s, text: cells[cols[s]].slice(0, 160), note: s === 'm' ? note.slice(0, 160) : '' });
     }
     // Einkaufsliste: Überschriften = Laden, „- [ ]“ = Artikel; ab „Bleibt im Laden“ / „---“ nach Artikeln: Schluss
     const out = []; let started = false, stop = false;
@@ -268,9 +297,7 @@ WICHTIG – Antwortformat, damit meine App es einlesen kann:
         if (opt) t += ' (bei Bedarf)'; out.push(t.slice(0, 80)); started = true;
       }
     }
-    const items = out.filter((x) => !x.endsWith(':')).length;
-    const r = items ? Shop._addFromText(out.join('\n')) : { n: 0 };
-    return { planN, listN: r.n || 0 };
+    return { rows, list: out.filter((x) => !x.endsWith(':')).length ? out.join('\n') : '' };
   }
 
   // ---------- Darstellung „Kochen“ ----------
@@ -311,10 +338,13 @@ WICHTIG – Antwortformat, damit meine App es einlesen kann:
       }
       if (e.target.id === 'kPrefs') { Product.openPrefs(); return; }
       if (e.target.id === 'rdPlan') { const r = Shop._curRecipe(); if (!r) return; pendingRid = r.id; $('#recipeDialog').close(); kTab = 'plan'; Shop.setTab('recipes'); return; }
-      if (e.target.id === 'gemOut') { $('#gemDays').value = '7'; $('#gemText').value = geminiText(7); $('#gemOutDialog').showModal(); return; }
-      if (e.target.id === 'gemIn') { $('#gemPaste').value = ''; $('#gemInDialog').showModal(); return; }
+      if (e.target.id === 'gemOut') { $('#gemDays').value = '7'; $('#gemFrom').value = nextFree(); $('#gemText').value = geminiText(7, nextFree()); $('#gemOutDialog').showModal(); return; }
+      if (e.target.id === 'gemIn') { $('#gemPaste').value = ''; $('#gemStart').value = nextFree(); $('#gemInDialog').showModal(); return; }
+      const pn = e.target.closest('[data-pnav]'); if (pn) { planFrom = pn.dataset.pnav === '0' ? '' : addDays(planFrom || today(), +pn.dataset.pnav); if (planFrom === today()) planFrom = ''; renderPlan(); return; }
     });
-    $('#gemDays').addEventListener('change', (e) => { $('#gemText').value = geminiText(+e.target.value || 7); });
+    const regen = () => { $('#gemText').value = geminiText(+$('#gemDays').value || 7, /^\d{4}-\d{2}-\d{2}$/.test($('#gemFrom').value) ? $('#gemFrom').value : nextFree()); };
+    $('#gemDays').addEventListener('change', regen); $('#gemFrom').addEventListener('change', regen);
+    document.addEventListener('change', (e) => { if (e.target.id === 'planJump' && /^\d{4}-\d{2}-\d{2}$/.test(e.target.value)) { planFrom = e.target.value === today() ? '' : e.target.value; renderPlan(); } });
     $('#gemCopy').onclick = async () => {
       try { await navigator.clipboard.writeText($('#gemText').value); toast('📋 Kopiert – jetzt in Gemini einfügen'); }
       catch (err) { $('#gemText').select(); toast('Bitte markierten Text kopieren'); }
@@ -322,11 +352,29 @@ WICHTIG – Antwortformat, damit meine App es einlesen kann:
     $('#gemOutClose').onclick = () => $('#gemOutDialog').close();
     $('#gemPasteBtn').onclick = async () => { try { $('#gemPaste').value = await navigator.clipboard.readText(); } catch (err) { toast('Ins Feld tippen und „Einsetzen“ wählen'); } };
     $('#gemInCancel').onclick = () => $('#gemInDialog').close();
-    $('#gemInOk').onclick = () => {
-      const r = importGemini($('#gemPaste').value);
-      if (!r.planN && !r.listN) { toast('Nichts erkannt – bitte die ganze Antwort von Gemini einfügen'); return; }
-      $('#gemInDialog').close(); kTab = 'plan'; renderKoch();
-      toast(`📅 ${r.planN} Mahlzeiten übernommen${r.listN ? ` · 🛒 ${r.listN} Artikel auf der Liste` : ''}`);
+    $('#gemInOk').onclick = async () => {
+      const start = /^\d{4}-\d{2}-\d{2}$/.test($('#gemStart').value) ? $('#gemStart').value : nextFree();
+      const r = importGemini($('#gemPaste').value, start);
+      if (!r.rows.length && !r.list) { toast('Nichts erkannt – bitte die ganze Antwort von Gemini einfügen'); return; }
+      // schon belegte Felder mit anderem Inhalt → fragen
+      const label = (e) => (e.rid ? (recipeById(e.rid) || {}).title || 'Rezept' : e.text);
+      const clash = r.rows.filter((x) => { const e = entry(x.d, x.s); return e && norm(label(e)) !== norm(x.text); });
+      let mode = 'all';
+      if (clash.length) {
+        const sl = { f: 'Frühstück', m: 'Mittag', a: 'Abend' };
+        const lines = clash.slice(0, 6).map((x) => `${dlong(x.d)} ${sl[x.s]}: „${label(entry(x.d, x.s))}“ → „${x.text}“`).join('\n') + (clash.length > 6 ? `\n… und ${clash.length - 6} weitere` : '');
+        const first = r.rows.map((x) => x.d).sort()[0], last = r.rows.map((x) => x.d).sort().pop();
+        mode = await askChoice('Schon etwas geplant', `Der neue Plan gilt ${first === last ? 'für den ' + dshort(first) : 'vom ' + dshort(first) + ' bis ' + dshort(last)} Dort steht schon:\n${lines}`, [
+          ['later', `Neuen Plan ab ${dlong(nextFree())} eintragen`, 'btn-primary'], ['empty', 'Nur leere Felder füllen'], ['all', 'Ersetzen'], ['', 'Abbrechen', 'btn-ghost']]);
+        if (!mode) return;
+        if (mode === 'later') { const days0 = [...new Set(r.rows.map((x) => x.d))].sort(), nf = nextFree(); r.rows.forEach((x) => { x.d = addDays(nf, days0.indexOf(x.d)); }); }
+      }
+      let planN = 0;
+      for (const x of r.rows) { if (mode === 'empty' && entry(x.d, x.s)) continue; setEntry(x.d, x.s, { text: x.text, note: x.note }); planN++; }
+      const listN = r.list ? (Shop._addFromText(r.list).n || 0) : 0;
+      $('#gemInDialog').close(); kTab = 'plan';
+      const firstD = r.rows.map((x) => x.d).sort()[0]; planFrom = firstD && firstD > today() ? firstD : ''; renderKoch();
+      toast(`📅 ${planN} Mahlzeiten übernommen${listN ? ` · 🛒 ${listN} Artikel auf der Liste` : ''}`);
     };
     $('#ppSearch').addEventListener('input', drawPick);
     $('#ppSave').onclick = () => { if (!picking) return; const t = $('#ppText').value.trim(); setEntry(picking.d, picking.s, t ? { text: t.slice(0, 160) } : null); $('#planPickDialog').close(); renderPlan(); };

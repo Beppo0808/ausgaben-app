@@ -831,6 +831,7 @@
     <div>
     <h2>📋 Für Gemini</h2>
     <p class="hint">Diesen Text kopieren und in Gemini einfügen. Er enthält eure Gesundheits-Hinweise und den Vorrat – ihr entscheidet, ob ihr ihn abschickt. Die App selbst schickt nichts weg.</p>
+    <label class="field"><span>Ab wann</span><input type="date" id="gemFrom"></label>
     <label class="field"><span>Wie viele Tage</span><select id="gemDays"><option value="3">3</option><option value="5">5</option><option value="7" selected>7</option><option value="10">10</option><option value="14">14</option></select></label>
     <textarea id="gemText" rows="10" readonly></textarea>
     <div class="dialog-actions"><button type="button" class="btn" id="gemOutClose">Schließen</button><button type="button" class="btn btn-primary" id="gemCopy">📋 Kopieren</button></div>
@@ -841,6 +842,7 @@
     <h2>📥 Plan aus Gemini</h2>
     <p class="hint">In Gemini die ganze Antwort kopieren (Teilen → Kopieren) und hier einfügen. Die Tabelle wird zum Essensplan, die Einkaufsliste kommt auf eure Liste – nach Läden.</p>
     <textarea id="gemPaste" rows="10" placeholder="Hier einfügen"></textarea>
+    <label class="field"><span>Plan beginnt am <small class="muted">(nur wichtig, wenn Gemini nur Wochentage wie „Freitag“ schreibt)</small></span><input type="date" id="gemStart"></label>
     <div class="dialog-actions"><button type="button" class="btn" id="gemPasteBtn">Einsetzen</button><button type="button" class="btn" id="gemInCancel">Abbrechen</button><button type="button" class="btn btn-primary" id="gemInOk">Übernehmen</button></div>
     </div>
   </dialog>
