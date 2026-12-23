@@ -231,8 +231,8 @@ const Product = (() => {
   }
   /** Eigene Kamera-Schleife: alle 0,2 s den mittleren Bildausschnitt nach einem Strichcode absuchen */
   async function startLive(keepSeries) {
-    if (keepSeries !== true) { series = false; cartMode = false; }
-    $('#camMode').hidden = cartMode;
+    if (keepSeries !== true) { series = false; cartMode = false; pickCb = null; }
+    $('#camMode').hidden = cartMode || !!pickCb;
     bind(); stopLive();
     current = null; lastP = null; shot = '';
     $('#prodResult').innerHTML = ''; $('#prodPrices').innerHTML = ''; $('#prodTagForm').hidden = true; $('#prodAdd').hidden = true; $('#prodSave').hidden = true; $('#prodSaved').hidden = true; $('#prodEan').value = '';
@@ -272,7 +272,7 @@ const Product = (() => {
               if (navigator.vibrate) navigator.vibrate(60);
               try { shot = Catalog.thumb(v, vw, vh); } catch (e) { shot = ''; }
               stopLive();
-              if (cartMode) { $('#prodEan').value = t; cartHit(t); } else if (series) { $('#prodEan').value = t; seriesHit(t); } else show(t);
+              if (pickCb) { const cb = pickCb; pickCb = null; $('#prodDialog').close(); cb(t); } else if (cartMode) { $('#prodEan').value = t; cartHit(t); } else if (series) { $('#prodEan').value = t; seriesHit(t); } else show(t);
             }
           }
         } finally { busy = false; }
@@ -402,7 +402,7 @@ const Product = (() => {
     remember(ean);
   }
   // ---------- Serien-Scan: Vorrat in einem Rutsch erfassen ----------
-  let series = false, seriesN = 0, lastSeries = '', cartMode = false;
+  let series = false, seriesN = 0, lastSeries = '', cartMode = false, pickCb = null;
   async function seriesHit(ean) {
     lastSeries = ean;
     let p = null; try { p = await lookup(ean); } catch (e) { /* offline */ }
@@ -410,7 +410,7 @@ const Product = (() => {
     else toast(`❔ ${ean} nicht in der Datenbank – später einzeln scannen`);
     setTimeout(() => { if (series && $('#prodDialog').open) startLive(true); }, 1200);
   }
-  const camHint = () => { $('#prodCamHint').textContent = cartMode ? `🛒 Artikel scannen – landet im Wagen${seriesN ? ' · ' + seriesN + ' im Wagen' : ''}` : series ? `⚡ Mehrere: ein Produkt nach dem anderen ins Bild halten${seriesN ? ' · ' + seriesN + ' gemerkt' : ''}` : 'Strichcode ins Bild halten – wird automatisch erkannt'; };
+  const camHint = () => { $('#prodCamHint').textContent = pickCb ? '▮▮ Strichcode des Produkts ins Bild halten' : cartMode ? `🛒 Artikel scannen – landet im Wagen${seriesN ? ' · ' + seriesN + ' im Wagen' : ''}` : series ? `⚡ Mehrere: ein Produkt nach dem anderen ins Bild halten${seriesN ? ' · ' + seriesN + ' gemerkt' : ''}` : 'Strichcode ins Bild halten – wird automatisch erkannt'; };
   const markMode = () => $$('#camMode button').forEach((b) => b.setAttribute('aria-pressed', String((b.dataset.m === 'series') === series)));
   /** Im Laden: Artikel scannen → kommt in den Wagen */
   async function cartHit(ean) {
@@ -428,13 +428,15 @@ const Product = (() => {
     }
     setTimeout(() => { if (cartMode && $('#prodDialog').open) startLive(true); }, 1200);
   }
+  /** Nur den Strichcode lesen und zurückgeben (z. B. für ein Produkt, das schon ein Foto hat) */
+  function startPick(cb) { pickCb = cb; series = false; cartMode = false; startLive(true); }
   function startCart() { cartMode = true; series = false; seriesN = 0; lastSeries = ''; startLive(true); }
   function startSeries() { series = true; seriesN = 0; lastSeries = ''; startLive(true); }
 
   function bind() {
     if (bound) return; bound = true;
     $('#prodClose').onclick = () => $('#prodDialog').close();
-    $('#prodDialog').addEventListener('close', () => { cartMode = false; if (typeof Catalog !== 'undefined' && !$('#catPane').hidden) Catalog.render(); stopLive(); if (series && seriesN) toast(`⭐ ${seriesN} Produkte unter „Produkte“ gemerkt`); series = false; });
+    $('#prodDialog').addEventListener('close', () => { cartMode = false; pickCb = null; if (typeof Catalog !== 'undefined' && !$('#catPane').hidden) Catalog.render(); stopLive(); if (series && seriesN) toast(`⭐ ${seriesN} Produkte unter „Produkte“ gemerkt`); series = false; });
     $('#prodRescan').onclick = () => startLive(series);
     $('#camMode').onclick = (e) => { const b = e.target.closest('[data-m]'); if (!b) return; series = b.dataset.m === 'series'; lastSeries = ''; markMode(); camHint(); };
     $('#camStop').onclick = () => $('#prodDialog').close();
@@ -511,5 +513,5 @@ const Product = (() => {
     render('', fromOwn(x));
   }
   const showEan = (ean) => { bind(); shot = ''; $('#prodCam').hidden = true; if (!$('#prodDialog').open) $('#prodDialog').showModal(); show(ean); };
-  return { handleFile, bind, openPrefs, startLive, startSeries, startCart, showEan, showOwn };
+  return { handleFile, bind, openPrefs, startLive, startPick, startSeries, startCart, showEan, showOwn };
 })();

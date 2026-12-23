@@ -318,11 +318,12 @@ const Catalog = (() => {
   let pickQty = 1, pickStore = '';
   function addToList(x) {
     const b = best(x.stores);
-    picking = x; pickQty = 1; pickStore = b[0] ? niceStore(b[0].st) : '';
+    const last = b.slice().sort((u, v) => String(v.d || '').localeCompare(String(u.d || '')))[0];
+    picking = x; pickQty = 1; pickStore = last ? niceStore(last.st) : '';
     $('#catPickTitle').textContent = x.name;
     $('#catPickImg').innerHTML = x.img ? `<img src="${esc(x.img)}" alt="">` : `<span>${emojiOf(x.name)}</span>`;
     $('#catPickQty').textContent = '1';
-    $('#catPickList').innerHTML = b.map((v) => `<button type="button" class="btn cat-pick" data-st="${esc(niceStore(v.st))}">${esc(niceStore(v.st))} <b>${fmt(v.p)}</b><small>${esc(dshort(v.d))}</small></button>`).join('')
+    $('#catPickList').innerHTML = b.map((v) => `<button type="button" class="btn cat-pick" data-st="${esc(niceStore(v.st))}">${esc(niceStore(v.st))} <b>${fmt(v.p)}</b><small>${v === last ? 'zuletzt gekauft · ' : ''}${v === b[0] && b.length > 1 ? 'am günstigsten · ' : ''}${esc(dshort(v.d))}</small></button>`).join('')
       + '<button type="button" class="btn btn-ghost cat-pick" data-st="">Egal wo</button>';
     markPick();
     $('#catPickDialog').showModal();
@@ -343,10 +344,34 @@ const Catalog = (() => {
     $('#cePic').dataset.img = x.img || '';
     $('#cePrices').innerHTML = best(x.stores).map((v) => `<li><b>${esc(v.st)}</b><span>${fmt(v.p)}</span><small>${esc(dshort(v.d))}</small></li>`).join('') || '<li><small>noch kein Preis</small></li>';
     $('#ceNut').hidden = !x.ean && !(x.nut && Object.keys(x.nut).length); $('#ceDel').hidden = !x.saved;
+    x.newEan = ''; eanText(x);
     labelNut = x.nut || null; $('#ceIngr').value = x.ingr || '';
     $('#ceNutText').textContent = labelNut && Object.keys(labelNut).length ? nutText(labelNut) + ' (je 100 g)' : 'noch keine eigenen Angaben';
     $('#ceInfo').open = !!(x.ingr || (labelNut && Object.keys(labelNut).length));
     $('#catEditDialog').showModal();
+  }
+  const eanText = (x) => { const e = x.newEan || x.ean || x.linkEan || ''; $('#ceEanText').textContent = e ? `▮▮ Strichcode ${e} ✓` : 'Bild antippen = zuschneiden'; $('#ceScan').textContent = e ? '▮▮ Strichcode neu scannen' : '▮▮ Strichcode scannen'; };
+  /** Strichcode zum Produkt im Bearbeiten-Fenster scannen: Name/Marke/Menge/Bild von Open Food Facts, falls leer */
+  function scanForEdit() {
+    const x = editing; if (!x) return;
+    Product.startPick(async (ean) => {
+      if (editing !== x) return;
+      const other = list().find((y) => y.ean === ean && y.id !== x.id);
+      if (other) { toast(`Dieser Strichcode gehört schon zu „${other.name}“`); return; }
+      x.newEan = ean; eanText(x); $('#ceNut').hidden = false;
+      try {
+        const j = await (await fetch(`https://world.openfoodfacts.org/api/v2/product/${ean}.json?fields=product_name,product_name_de,brands,quantity,image_front_small_url,categories_tags`)).json();
+        const pr = j && j.product;
+        if (pr) {
+          if (!$('#ceName').value.trim()) $('#ceName').value = (pr.product_name_de || pr.product_name || '').slice(0, 80);
+          if (!$('#ceBrand').value.trim()) $('#ceBrand').value = String(pr.brands || '').split(',')[0].trim().slice(0, 40);
+          if (!$('#ceQty').value.trim()) $('#ceQty').value = String(pr.quantity || '').slice(0, 20);
+          if (!$('#cePic').dataset.img && imgOk(pr.image_front_small_url || '')) { $('#cePic').dataset.img = pr.image_front_small_url; $('#cePic').innerHTML = `<img src="${esc(pr.image_front_small_url)}" alt="">`; }
+          if (Array.isArray(pr.categories_tags)) x.newCats = pr.categories_tags.slice(-4);
+          toast('▮▮ Strichcode erkannt – Angaben ergänzt');
+        } else toast('▮▮ Strichcode gespeichert (Produkt im Internet nicht bekannt)');
+      } catch (e) { toast('▮▮ Strichcode gespeichert'); }
+    });
   }
   /** Neues Produkt ohne Strichcode (z. B. Obst, Fleisch von der Theke) */
   function openNew() { openEdit({ saved: false, key: '', name: '', brand: '', qty: '', img: '', stores: {} }); $('#ceName').focus(); }
@@ -358,6 +383,7 @@ const Catalog = (() => {
     if (!p) { p = { id: uid(), aliases: x.key ? [x.key] : [], stores: {}, at: new Date().toISOString() }; list().push(p); }
     Object.assign(p, { name, brand: $('#ceBrand').value.trim().slice(0, 40), qty: $('#ceQty').value.trim().slice(0, 20), img: imgOk(img) ? img : '' });
     if (x.linkEan && !p.ean && !list().some((y) => y.ean === x.linkEan)) p.ean = x.linkEan;
+    if (x.newEan && !list().some((y) => y.ean === x.newEan && y !== p)) { p.ean = x.newEan; if (x.newCats && !(p.cats && p.cats.length)) p.cats = x.newCats; pricesFromBons(p, bonExps()); } // Strichcode dazu → frühere Bons prüfen
     if (labelNut && Object.keys(labelNut).length) p.nut = labelNut;
     p.ingr = $('#ceIngr').value.trim().slice(0, 900);
     save(); $('#catEditDialog').close(); render(); toast('Gespeichert ✓');
@@ -504,6 +530,7 @@ const Catalog = (() => {
     $('#catPickPlus').onclick = () => { pickQty = Math.min(99, pickQty + 1); $('#catPickQty').textContent = pickQty; };
     $('#catPickOk').onclick = confirmPick;
     $('#catPickCancel').onclick = () => $('#catPickDialog').close();
+    $('#ceScan').onclick = scanForEdit;
     $('#cePhoto').addEventListener('change', async (e) => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; const t = await cropFromFile(f); if (t) { $('#cePic').dataset.img = t; $('#cePic').innerHTML = `<img src="${t}" alt="">`; } });
     $('#ceSave').onclick = saveEdit;
     $('#cePic').addEventListener('click', async () => { const t = await recrop($('#cePic').dataset.img); if (t) { $('#cePic').dataset.img = t; $('#cePic').innerHTML = `<img src="${t}" alt="">`; } });
