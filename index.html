@@ -45,6 +45,7 @@
           <span class="tile-sub" id="homeSpentSub"></span>
           <span class="tile-bar"><i id="homeBar"></i></span>
         </button>
+        <button type="button" class="tile tile-quick tile-wide tile-bon" data-go="scan"><span class="tile-ic">🧾</span><span><span class="tile-title">Bon scannen</span><span class="tile-sub">Kassenbon fotografieren – Ausgabe, Preise und Liste werden aktualisiert</span></span></button>
         <label class="tile tile-quick"><span class="tile-ic">📷</span><span class="tile-title">Einkaufszettel fotografieren</span><span class="tile-sub">kommt auf die Liste</span><input type="file" id="homeZettel" accept="image/*,application/pdf" hidden></label>
         <button type="button" class="tile tile-quick" data-go="prodfoto"><span class="tile-ic">📸</span><span class="tile-title">Produkt aufnehmen</span><span class="tile-sub">mit Foto für später</span></button>
         <button type="button" class="tile" data-go="shop"><span class="tile-ic">🛒</span><span class="tile-title">Einkaufsliste</span><span class="tile-sub" id="homeShop"></span></button>
@@ -280,7 +281,8 @@
           <p class="hint store-hint" id="shopStoreHint"></p>
           <div class="in-store">🏬 Im Laden</div>
           <div class="cart-row"><button type="button" class="cart-scan" id="shopCartScan">📷 Artikel scannen</button>
-            <label class="cart-scan">📸 Wagen fotografieren<input type="file" id="shopCartPhoto" accept="image/*" capture="environment" hidden></label></div>
+            <label class="cart-scan">📸 Wagen fotografieren<input type="file" id="shopCartPhoto" accept="image/*" capture="environment" hidden></label>
+            <button type="button" class="cart-scan cart-bon" data-go="scan">🧾 Bon scannen – Einkauf abschließen</button></div>
         </div>
         <div id="shopList"></div>
       </div>

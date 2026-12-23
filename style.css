@@ -1332,3 +1332,5 @@ body[data-view="overview"] .mode-line { display: none; }
 .way small { font-size: .74rem; }
 .way-main { display: grid; padding: 12px; }
 .way-main small { width: auto; padding: 0; margin: 0; }
+.tile-bon { min-height: 0; display: flex; align-items: center; gap: 12px; background: #f6dcc0; }
+.cart-row .cart-bon { grid-column: 1 / -1; border-style: solid; background: #fbe9d0; }
