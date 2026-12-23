@@ -43,6 +43,8 @@ function defaultState() {
     avatars: {}, // Bild je Person: { t: 'emoji'|'img', v }
     recipes: [], // eigene Rezepte
     products: [], // Unsere Produkte (Katalog)
+    pantry: [], // Vorrat: Kühlschrank, Tiefkühler, Vorratsschrank
+    plan: [], // Essensplan: { date, slot f|m|a, rid | text, note }
   };
 }
 
@@ -63,6 +65,8 @@ function load() {
       avatars: s.avatars && typeof s.avatars === 'object' ? s.avatars : {},
       recipes: Array.isArray(s.recipes) ? s.recipes : [],
       products: Array.isArray(s.products) ? s.products : [],
+      pantry: Array.isArray(s.pantry) ? s.pantry : [],
+      plan: Array.isArray(s.plan) ? s.plan : [],
     };
   } catch (e) {
     console.warn('Konnte Daten nicht laden', e);
@@ -1104,6 +1108,13 @@ function renderHome() {
   const cart = open.filter((x) => x.cart).length;
   $('#homeShop').textContent = open.length ? `${open.length - cart} offen${cart ? ` · ${cart} im Wagen` : ''}` : 'alles erledigt';
   $('#homeProds').textContent = `${(state.products || []).length} gespeichert`;
+  const pan = (state.pantry || []).filter((p) => (p.n || 1) > 0);
+  const soonN = typeof Kitchen !== 'undefined' ? pan.filter(Kitchen._soon).length : 0;
+  $('#homePantry').textContent = pan.length ? `${pan.length} Sachen${soonN ? ` · ⏳ ${soonN} bald verbrauchen` : ''}` : 'füllt sich aus Bons';
+  const td = new Date(); const tdIso = `${td.getFullYear()}-${String(td.getMonth() + 1).padStart(2, '0')}-${String(td.getDate()).padStart(2, '0')}`;
+  const todayMeal = (state.plan || []).find((e) => e.date === tdIso && e.slot === 'm') || (state.plan || []).find((e) => e.date === tdIso && e.slot === 'a');
+  const tm = todayMeal ? (todayMeal.rid ? ((state.recipes || []).concat(window.RECIPE_BASE || []).find((r) => r.id === todayMeal.rid) || {}).title : todayMeal.text) : '';
+  $('#homeKoch').textContent = tm ? `Heute: ${tm}` : 'Essensplan & Rezepte';
 }
 
 // ---------- Expense dialog ----------
@@ -1652,8 +1663,9 @@ document.addEventListener('click', (e) => {
   if (g === 'add') openExpenseDialog(null);
   else if (g === 'scan') Receipt.startScan();
   else if (g === 'bonfile') { showView('list'); setTimeout(() => $('#bonFileBtn').click(), 50); }
-  else if (g === 'prods' || g === 'recipes') { showView('shop'); Shop.setTab(g); }
+  else if (g === 'prods' || g === 'recipes' || g === 'pantry') { showView('shop'); Shop.setTab(g); }
   else if (g === 'shop') { showView('shop'); Shop.setTab('list'); }
+  else if (g === 'prefs') { Product.openPrefs(); }
   else if (g === 'konto') { if (!isPersonal()) setMode('personal', true); showView('konto'); render(); }
   else if (g === 'subs') { if (isPersonal()) setMode('shared', true); showView('subs'); render(); }
   else showView(g);

@@ -716,7 +716,8 @@ const Receipt = (() => {
     $('#receiptDialog').close();
     current = null; resetPreview();
     const ticked = typeof Catalog !== 'undefined' ? Catalog.fromBon(exp) : 0;
-    toast(`🧾 ${store || 'Bon'} · ${fmt(total)}${items.length ? ' · ' + items.length + ' Artikel' : ''} gespeichert ✓${ticked ? ` · 🛒 ${ticked} auf der Liste abgehakt` : ''}`);
+    const stocked = typeof Kitchen !== 'undefined' && !exp.private ? Kitchen.fromBon(exp) : 0;
+    toast(`🧾 ${store || 'Bon'} · ${fmt(total)}${items.length ? ' · ' + items.length + ' Artikel' : ''} gespeichert ✓${ticked ? ` · 🛒 ${ticked} auf der Liste abgehakt` : ''}${stocked ? ` · 🧺 ${stocked} in den Vorrat` : ''}`);
   }
   function timeFromCreated(e) {
     if (!e.created) return '';

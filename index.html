@@ -47,6 +47,8 @@
         </button>
         <button type="button" class="tile" data-go="shop"><span class="tile-ic">🛒</span><span class="tile-title">Einkaufsliste</span><span class="tile-sub" id="homeShop"></span></button>
         <button type="button" class="tile" data-go="prods"><span class="tile-ic">⭐</span><span class="tile-title">Produkte</span><span class="tile-sub" id="homeProds"></span></button>
+        <button type="button" class="tile" data-go="pantry"><span class="tile-ic">🧺</span><span class="tile-title">Vorrat</span><span class="tile-sub" id="homePantry"></span></button>
+        <button type="button" class="tile" data-go="recipes"><span class="tile-ic">🍳</span><span class="tile-title">Kochen</span><span class="tile-sub" id="homeKoch"></span></button>
         <button type="button" class="tile tile-wide" data-go="add"><span class="tile-ic">➕</span><span><span class="tile-title">Ausgabe erfassen</span><span class="tile-sub">Betrag eintippen oder Bon fotografieren</span></span></button>
       </div>
       <div id="homeNotes">
@@ -251,9 +253,10 @@
     <!-- Einkauf -->
     <section id="view-shop" class="view" aria-label="Einkauf">
       <div class="seg" id="shopTabs">
-        <button type="button" data-v="list" aria-pressed="true">🛒 Einkaufsliste</button>
+        <button type="button" data-v="list" aria-pressed="true">🛒 Liste</button>
         <button type="button" data-v="prods" aria-pressed="false">⭐ Produkte</button>
-        <button type="button" data-v="recipes" aria-pressed="false">📖 Rezepte</button>
+        <button type="button" data-v="pantry" aria-pressed="false">🧺 Vorrat</button>
+        <button type="button" data-v="recipes" aria-pressed="false">🍳 Kochen</button>
       </div>
 
       <div id="shopPane">
@@ -291,7 +294,16 @@
         <div id="catNet"></div>
       </div>
 
+      <div id="pantryPane" hidden></div>
       <div id="recipePane" hidden>
+        <div class="seg seg-sm" id="kochTabs">
+          <button type="button" data-k="plan" aria-pressed="true">📅 Plan</button>
+          <button type="button" data-k="was" aria-pressed="false">💡 Was koche ich?</button>
+          <button type="button" data-k="rez" aria-pressed="false">📖 Rezepte</button>
+        </div>
+        <div id="planBox"></div>
+        <div id="cookBox" hidden></div>
+        <div id="rezBox" hidden>
         <div class="card">
           <div class="card-head"><h2>📖 Rezepte</h2><button type="button" class="btn btn-sm" id="recipeAdd">＋ Rezept</button></div>
           <input type="search" id="recipeSearch" placeholder="Suchen: Titel, Zutat, Stichwort" aria-label="Rezepte suchen">
@@ -299,6 +311,7 @@
           <p class="hint">Grundstock: eiweißreich, wenig schnelle Kohlenhydrate. Allgemeine Vorschläge – ersetzen keine Ernährungsberatung. Eigene Rezepte (auch aus Cookidoo oder Oviva) per Text oder Foto hinzufügen.</p>
         </div>
         <ul class="recipe-list" id="recipeList"></ul>
+        </div>
       </div>
     </section>
 
@@ -316,10 +329,12 @@
       <div class="more-lbl">Planen</div>
       <div class="more-list">
         <button type="button" data-go="subs"><i>🏠</i>Fixkosten & Abos<em>›</em></button>
-        <button type="button" data-go="recipes"><i>📖</i>Rezepte<em>›</em></button>
+        <button type="button" data-go="recipes"><i>🍳</i>Kochen: Essensplan & Rezepte<em>›</em></button>
+        <button type="button" data-go="pantry"><i>🧺</i>Vorrat<em>›</em></button>
       </div>
       <div class="more-lbl">Einstellungen</div>
       <div class="more-list">
+        <button type="button" data-go="prefs"><i>🩺</i>Gesundheit, Vorlieben & Abneigungen<em>›</em></button>
         <button type="button" data-go="settings"><i>⚙️</i>Einstellungen, Haushalt & Abgleich<em>›</em></button>
       </div>
     </section>
@@ -781,6 +796,10 @@
       <div class="pref-grid" id="hpAllergy"></div>
       <label class="field">Weitere Stoffe, auf die ich achten muss (mit Komma)
         <input type="text" id="hpCustom" placeholder="z. B. Kokos, Zimt" autocomplete="off"></label>
+      <label class="field"><span>😋 Mag gern (mit Komma)</span>
+        <input type="text" id="hpLike" placeholder="z. B. Skyr, Hähnchen, Brokkoli" autocomplete="off"></label>
+      <label class="field"><span>🙅 Mag nicht (mit Komma)</span>
+        <input type="text" id="hpDislike" placeholder="z. B. Pilze, Rosenkohl, scharf" autocomplete="off"></label>
       <p class="hint">Die Hinweise sind eine Orientierung (Nährwert-Ampel) und ersetzen keine ärztliche Beratung.</p>
       <div class="dialog-actions"><button type="button" class="btn btn-ghost" id="hpNone">Alles abwählen</button><span class="spacer"></span>
         <button type="button" class="btn btn-ghost" id="hpCancel">Abbrechen</button><button type="button" class="btn btn-primary" id="hpSave">Speichern</button></div>
@@ -788,10 +807,49 @@
   </dialog>
 
   <!-- Dialog: Rezept ansehen -->
+  <dialog id="pantryEditDialog">
+    <div>
+    <h2>🧺 Im Vorrat</h2>
+    <label class="field"><span>Was</span><input type="text" id="peName" maxlength="80"></label>
+    <label class="field"><span>Wie viele</span><input type="number" id="peN" min="0" max="99" inputmode="numeric"></label>
+    <label class="field"><span>Wo</span><select id="pePlace"><option value="kuehl">🧊 Kühlschrank</option><option value="tk">❄️ Tiefkühler</option><option value="vorrat">🥫 Vorratsschrank</option></select></label>
+    <label class="field"><span>Gekauft / eingefroren am</span><input type="date" id="peDate"></label>
+    <label class="field"><span>Haltbar bis (MHD, wenn bekannt)</span><input type="date" id="peMhd"></label>
+    <div class="dialog-actions"><button type="button" class="btn btn-danger btn-sm" id="peDel">Weg damit</button><button type="button" class="btn" id="peCancel">Abbrechen</button><button type="button" class="btn btn-primary" id="peSave">Speichern</button></div>
+    </div>
+  </dialog>
+  <dialog id="planPickDialog">
+    <div>
+    <h2 id="ppTitle">Essensplan</h2>
+    <label class="field"><span>Frei eintragen</span><input type="text" id="ppText" maxlength="160" placeholder="z. B. Reste, Strammer Max, auswärts"></label>
+    <label class="field"><span>… oder Rezept wählen</span><input type="search" id="ppSearch" placeholder="Rezept suchen"></label>
+    <div class="cat-picks" id="ppList"></div>
+    <div class="dialog-actions"><button type="button" class="btn btn-danger btn-sm" id="ppClear">Leeren</button><button type="button" class="btn" id="ppCancel">Abbrechen</button><button type="button" class="btn btn-primary" id="ppSave">Text übernehmen</button></div>
+    </div>
+  </dialog>
+  <dialog id="gemOutDialog">
+    <div>
+    <h2>📋 Für Gemini</h2>
+    <p class="hint">Diesen Text kopieren und in Gemini einfügen. Er enthält eure Gesundheits-Hinweise und den Vorrat – ihr entscheidet, ob ihr ihn abschickt. Die App selbst schickt nichts weg.</p>
+    <label class="field"><span>Wie viele Tage</span><select id="gemDays"><option value="3">3</option><option value="5">5</option><option value="7" selected>7</option><option value="10">10</option><option value="14">14</option></select></label>
+    <textarea id="gemText" rows="10" readonly></textarea>
+    <div class="dialog-actions"><button type="button" class="btn" id="gemOutClose">Schließen</button><button type="button" class="btn btn-primary" id="gemCopy">📋 Kopieren</button></div>
+    </div>
+  </dialog>
+  <dialog id="gemInDialog">
+    <div>
+    <h2>📥 Plan aus Gemini</h2>
+    <p class="hint">In Gemini die ganze Antwort kopieren (Teilen → Kopieren) und hier einfügen. Die Tabelle wird zum Essensplan, die Einkaufsliste kommt auf eure Liste – nach Läden.</p>
+    <textarea id="gemPaste" rows="10" placeholder="Hier einfügen"></textarea>
+    <div class="dialog-actions"><button type="button" class="btn" id="gemPasteBtn">Einsetzen</button><button type="button" class="btn" id="gemInCancel">Abbrechen</button><button type="button" class="btn btn-primary" id="gemInOk">Übernehmen</button></div>
+    </div>
+  </dialog>
   <dialog id="recipeDialog">
     <div class="rd">
       <h2 id="rdTitle"></h2>
       <p class="muted" id="rdMeta"></p>
+      <div id="rdCheck"></div>
+      <button type="button" class="btn btn-sm" id="rdPlan">📅 In den Essensplan</button>
       <h3 class="small-h">Zutaten <span class="muted">(Haken = auf die Liste)</span></h3>
       <ul class="rd-ingr" id="rdIngr"></ul>
       <button type="button" class="btn btn-primary" id="rdToList">🛒 Ausgewählte auf die Einkaufsliste</button>
@@ -1040,6 +1098,7 @@
   <script src="shop.js"></script>
   <script src="product.js"></script>
   <script src="catalog.js"></script>
+  <script src="kitchen.js"></script>
   <script src="app.js"></script>
   <div id="shopPrintArea" hidden></div>
   <script src="pull.js"></script>

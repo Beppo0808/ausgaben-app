@@ -1284,3 +1284,29 @@ body[data-view="overview"] .mode-line { display: none; }
 .crop-tools .btn { margin: 0; padding: 8px 4px; font-size: .85rem; }
 .crop-mode { font-weight: 700; color: var(--text); min-height: 1.4em; }
 #cropDialog .field { margin: 4px 0; }
+
+/* ---------- Küche: Vorrat, Essensplan, Prüfung ---------- */
+#shopTabs button { padding: 10px 2px; font-size: .88rem; }
+.seg-sm button { padding: 8px 4px; font-size: .85rem; }
+.pantry-soon { background: #fbe9d0; border-radius: 10px; padding: 8px 10px; margin: 8px 0 0; font-size: .92rem; }
+.pantry-item.soon .sh-sub { color: #a4551c; }
+.pantry-item .btn-sm { min-width: 38px; }
+.plan-day { background: var(--surface); border-radius: 14px; box-shadow: var(--shadow-sm); padding: 8px 10px 10px; margin: 0 0 10px; }
+.plan-date { font-weight: 800; margin: 0 0 6px; }
+.plan-cell { position: relative; display: flex; flex-direction: column; align-items: flex-start; width: 100%; text-align: left; border: 1px dashed rgba(110, 75, 40, .3); background: transparent; border-radius: 10px; padding: 6px 10px; margin: 0 0 5px; font: inherit; color: var(--text); cursor: pointer; }
+.plan-cell.set { border-style: solid; background: var(--surface-3); }
+.plan-cell small { color: var(--muted); font-size: .78rem; }
+.plan-cell em { font-style: normal; font-size: .8rem; color: var(--text-2); margin-top: 2px; }
+.plan-cell .dot { position: absolute; top: 8px; right: 10px; }
+.dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: middle; }
+.dot.green, .ck.green { background: #d7ead2; } .dot.green { background: #5d9b52; }
+.dot.yellow, .ck.yellow { background: #f6e3b5; } .dot.yellow { background: #d9a227; }
+.dot.red, .ck.red { background: #f3cfc6; } .dot.red { background: #c4492e; }
+.rd-check { background: var(--surface-3); border-radius: 12px; padding: 8px 10px; margin: 6px 0 10px; font-size: .92rem; line-height: 1.7; }
+.rd-check .hint { margin: 4px 0 0; }
+.ck { display: inline-block; border-radius: 8px; padding: 0 7px; margin: 1px 2px; font-size: .85rem; line-height: 1.5; }
+#rdPlan { margin: 0 0 8px; }
+.recipe-row { display: block; width: 100%; text-align: left; background: var(--surface); border: 0; border-radius: 14px; box-shadow: var(--shadow-sm); padding: 10px 12px; margin: 0 0 8px; font: inherit; color: var(--text); cursor: pointer; }
+.recipe-row small { display: block; color: var(--text-2); margin-top: 3px; }
+#gemText, #gemPaste { width: 100%; box-sizing: border-box; font: .85rem/1.4 var(--font-text); border-radius: 10px; padding: 8px; border: 1px solid rgba(110, 75, 40, .25); background: var(--surface); color: var(--text); }
+#pantryPlace { max-width: 8.5em; }

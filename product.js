@@ -57,7 +57,7 @@ const Product = (() => {
   }
 
   // ---------- Hinweise je Person (verschlüsselt im Haushalt geteilt, damit beide sie sehen) ----------
-  const EMPTY = () => ({ nut: [], diag: [], allergy: [], custom: [] });
+  const EMPTY = () => ({ nut: [], diag: [], allergy: [], custom: [], like: [], dislike: [] });
   const meName = () => state.settings.me || (state.settings.persons || [])[0] || 'Ich';
   const getH = (who = meName()) => ({ ...EMPTY(), ...((state.settings.health || {})[who] || {}) });
   const setH = (who, h) => { state.settings.health = { ...(state.settings.health || {}), [who]: { ...h, t: Date.now() } }; save(); };
@@ -206,15 +206,18 @@ const Product = (() => {
     $('#hpDiag').innerHTML = DIAGS.map(([k, l]) => chk('diag', k, l, h.diag.includes(k))).join('');
     $('#hpAllergy').innerHTML = ALLERGENS.map(([k, l]) => chk('allergy', k, l, h.allergy.includes(k))).join('');
     $('#hpCustom').value = h.custom.join(', ');
+    $('#hpLike').value = (h.like || []).join(', '); $('#hpDislike').value = (h.dislike || []).join(', ');
     $('#prefDialog').showModal();
   }
   function savePrefs() {
-    const h = { nut: [], diag: [], allergy: [], custom: [] };
+    const h = EMPTY();
     $$('#prefDialog input[data-g]:checked').forEach((c) => h[c.dataset.g].push(c.value));
-    h.custom = $('#hpCustom').value.split(',').map((x) => x.trim()).filter((x) => x.length > 1).slice(0, 20);
+    const words = (id) => $(id).value.split(',').map((x) => x.trim()).filter((x) => x.length > 1).slice(0, 30);
+    h.custom = words('#hpCustom'); h.like = words('#hpLike'); h.dislike = words('#hpDislike');
     setH(prefWho, h); $('#prefDialog').close();
     if (lastP && $('#prodDialog').open) render(lastEan, lastP);
     toast(`Hinweise für ${prefWho} gespeichert`);
+    if (typeof Shop !== 'undefined' && !$('#recipePane').hidden) Shop.render();
   }
 
   // ---------- Live-Kamera: Strichcode wird automatisch erkannt ----------

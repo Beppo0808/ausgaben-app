@@ -382,10 +382,13 @@ const Shop = (() => {
       const { name } = splitQty(ing);
       const p = priceInfo(name);
       const has = onList(name.replace(/,.*$/, ''));
-      return `<li><label class="check"><input type="checkbox" data-i="${i}" ${PANTRY.test(ing) || has ? '' : 'checked'}> <span>${esc(ing)}${has ? '<small class="sh-has">✓ steht schon auf der Einkaufsliste</small>' : PANTRY.test(ing) ? '<small class="sh-has">meist im Vorrat</small>' : ''}${p ? `<small class="sh-price">💶 ${esc(priceText(p))}</small>` : ''}</span></label></li>`;
+      const core = name.replace(/,.*$/, '').replace(/\(.*?\)/g, '').trim();
+      const inVorrat = (state.pantry || []).some((p) => (p.n || 1) > 0 && (Catalog.nameFits(core, p.name, '') || Catalog.nameFits(p.name, core, '')));
+      return `<li><label class="check"><input type="checkbox" data-i="${i}" ${PANTRY.test(ing) || has || inVorrat ? '' : 'checked'}> <span>${esc(ing)}${has ? '<small class="sh-has">✓ steht schon auf der Einkaufsliste</small>' : inVorrat ? '<small class="sh-has">🧺 im Vorrat</small>' : PANTRY.test(ing) ? '<small class="sh-has">meist im Vorrat</small>' : ''}${p ? `<small class="sh-price">💶 ${esc(priceText(p))}</small>` : ''}</span></label></li>`;
     }).join('');
     $('#rdSteps').innerHTML = (r.steps || []).map((s) => `<li>${esc(s)}</li>`).join('');
     $('#rdNote').textContent = r.source ? `Quelle: ${r.source}` : '';
+    $('#rdCheck').innerHTML = Kitchen.checkHtml(r);
     $('#rdEdit').hidden = !r.own; $('#rdDelete').hidden = !r.own;
     $('#recipeDialog').showModal();
   }
@@ -523,7 +526,8 @@ const Shop = (() => {
     $('#shopPane').hidden = tab !== 'list';
     $('#recipePane').hidden = tab !== 'recipes';
     $('#catPane').hidden = tab !== 'prods';
-    if (tab === 'list') renderList(); else if (tab === 'prods') Catalog.render(); else renderRecipes();
+    $('#pantryPane').hidden = tab !== 'pantry';
+    if (tab === 'list') renderList(); else if (tab === 'prods') Catalog.render(); else if (tab === 'pantry') Kitchen.render('pantry'); else { renderRecipes(); Kitchen.render('koch'); }
   }
 
   function bind() {
@@ -666,5 +670,5 @@ const Shop = (() => {
     state.shopping.push({ id: uid(), name: String(name || 'Artikel').slice(0, 80), qty: '', note: '', store: shopStore || '', ...(pid ? { pid } : {}), done: false, cart: true, cartBy: state.settings.me, cartAt: now, by: state.settings.me, at: now });
     save(); render(); return { name, added: true };
   }
-  return { badge: (n) => storeBadge(n), cartFromScan, setTab, priceFor, stores: storeList, render, calendar, askCalendar, addItems, _parseRecipeText: parseRecipeText, _splitInput: splitInput, _splitQty: splitQty };
+  return { badge: (n) => storeBadge(n), cartFromScan, setTab, priceFor, stores: storeList, render, calendar, askCalendar, addItems, _parseRecipeText: parseRecipeText, _splitInput: splitInput, _splitQty: splitQty, _allRecipes: allRecipes, _showRecipe: showRecipe, _addFromText: addFromText, _curRecipe: () => curRecipe };
 })();
