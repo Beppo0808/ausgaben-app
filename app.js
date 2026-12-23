@@ -1666,6 +1666,7 @@ document.addEventListener('click', (e) => {
   else if (g === 'prods' || g === 'recipes' || g === 'pantry') { showView('shop'); Shop.setTab(g); }
   else if (g === 'shop') { showView('shop'); Shop.setTab('list'); }
   else if (g === 'prefs') { Product.openPrefs(); }
+  else if (g === 'prodfoto') { showView('shop'); Shop.setTab('prods'); Catalog.openNew(); $('#cePhoto').click(); }
   else if (g === 'konto') { if (!isPersonal()) setMode('personal', true); showView('konto'); render(); }
   else if (g === 'subs') { if (isPersonal()) setMode('shared', true); showView('subs'); render(); }
   else showView(g);

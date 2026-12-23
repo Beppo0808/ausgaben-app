@@ -45,6 +45,8 @@
           <span class="tile-sub" id="homeSpentSub"></span>
           <span class="tile-bar"><i id="homeBar"></i></span>
         </button>
+        <label class="tile tile-quick"><span class="tile-ic">📷</span><span class="tile-title">Einkaufszettel fotografieren</span><span class="tile-sub">kommt auf die Liste</span><input type="file" id="homeZettel" accept="image/*,application/pdf" hidden></label>
+        <button type="button" class="tile tile-quick" data-go="prodfoto"><span class="tile-ic">📸</span><span class="tile-title">Produkt aufnehmen</span><span class="tile-sub">mit Foto für später</span></button>
         <button type="button" class="tile" data-go="shop"><span class="tile-ic">🛒</span><span class="tile-title">Einkaufsliste</span><span class="tile-sub" id="homeShop"></span></button>
         <button type="button" class="tile" data-go="prods"><span class="tile-ic">⭐</span><span class="tile-title">Produkte</span><span class="tile-sub" id="homeProds"></span></button>
         <button type="button" class="tile" data-go="pantry"><span class="tile-ic">🧺</span><span class="tile-title">Vorrat</span><span class="tile-sub" id="homePantry"></span></button>
@@ -268,8 +270,15 @@
             <button type="submit" class="btn btn-primary" aria-label="Hinzufügen">＋</button>
           </form>
           <datalist id="shopSuggest"></datalist>
+          <div class="add-ways">
+            <label class="way"><i>📷</i><b>Zettel fotografieren</b><small>gedruckt oder Screenshot (z. B. Bring!)</small><input type="file" id="shopPhoto" accept="image/*,application/pdf" hidden></label>
+            <button type="button" class="way" id="shopFromProds"><i>🖼️</i><b>Aus unseren Produkten</b><small>Bild antippen = auf die Liste</small></button>
+            <button type="button" class="way" id="shopVoice"><i>🎤</i><b>Sprechen</b><small>„Milch, Eier, zwei Butter“</small></button>
+            <button type="button" class="way" id="shopPasteBtn"><i>📋</i><b>Text einfügen</b><small>handgeschrieben: mit iPhone-Kamera-Text kopieren</small></button>
+          </div>
           <div class="store-row" id="shopStores"></div>
           <p class="hint store-hint" id="shopStoreHint"></p>
+          <div class="in-store">🏬 Im Laden</div>
           <div class="cart-row"><button type="button" class="cart-scan" id="shopCartScan">📷 Artikel scannen</button>
             <label class="cart-scan">📸 Wagen fotografieren<input type="file" id="shopCartPhoto" accept="image/*" capture="environment" hidden></label></div>
         </div>
@@ -279,16 +288,19 @@
       <div id="catPane" hidden>
         <div class="card">
           <div class="card-head"><h2>⭐ Unsere Produkte</h2><span class="muted" id="catCount"></span></div>
-          <div class="cat-add">
-            <button type="button" class="btn btn-primary" id="catSingle">🔍 Ein Produkt scannen</button>
-            <button type="button" class="btn" id="catSeries">⚡ Mehrere scannen</button>
-            <button type="button" class="btn" id="catNew">➕ Ohne Strichcode anlegen</button>
+          <div class="in-store">➕ Neues Produkt aufnehmen</div>
+          <div class="add-ways">
+            <button type="button" class="way way-main" id="catNewPhoto"><i>📸</i><b>Mit Foto aufnehmen</b><small>Foto machen, Namen eintragen – fertig</small></button>
+            <button type="button" class="way" id="catSingle"><i>🔍</i><b>Strichcode scannen</b><small>Name, Bild, Nährwerte kommen von selbst</small></button>
+            <button type="button" class="way" id="catSeries"><i>⚡</i><b>Mehrere scannen</b><small>nacheinander, z. B. beim Auspacken</small></button>
+            <button type="button" class="way" id="catNew"><i>✏️</i><b>Nur mit Namen</b><small>Foto kann später dazu</small></button>
           </div>
+          <div class="in-store">🛒 Auf die Einkaufsliste</div>
           <input type="search" id="catSearch" placeholder="Suchen, z. B. Butter" autocomplete="off" aria-label="Produkte suchen">
           <button type="button" class="btn btn-sm" id="catNetBtn" hidden></button>
           <div class="cat-chips" id="catGroups"></div>
           <div class="cat-chips subs" id="catSubs" hidden></div>
-          <p class="hint">Bild antippen = auf die Liste · ⓘ = Foto, Name, Preise</p>
+          <p class="tap-hint">👆 <b>Bild antippen = kommt auf die Einkaufsliste</b><br><small>ⓘ = Foto, Name, Preise ändern</small></p>
         </div>
         <div class="cat-grid" id="catGrid"></div>
         <div id="catNet"></div>
@@ -716,9 +728,6 @@
     <div>
       <h2>🛒 Einkaufsliste</h2>
       <div class="menu-list">
-        <button type="button" class="btn" id="shopVoice">🎤 Sprechen</button>
-        <label class="btn btn-file">📷 Gedruckten Zettel fotografieren<input type="file" id="shopPhoto" accept="image/*,application/pdf"></label>
-        <button type="button" class="btn" id="shopPasteBtn">✍️ Handzettel einfügen</button>
         <button type="button" class="btn" id="prodScanBtn">🔍 Produkt ansehen (Nährwerte, Preise)</button>
         <button type="button" class="btn" id="shopShare">📤 Liste senden</button>
         <button type="button" class="btn" id="shopPrint">🖨️ Liste drucken</button>

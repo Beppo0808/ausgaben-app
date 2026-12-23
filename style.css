@@ -1313,3 +1313,22 @@ body[data-view="overview"] .mode-line { display: none; }
 .plan-nav { display: flex; align-items: center; gap: 6px; margin: 4px 0 10px; }
 .plan-jump { position: relative; flex: 1; text-align: center; font-weight: 800; padding: 8px 4px; border-radius: 10px; background: var(--surface-3); cursor: pointer; }
 .plan-jump input { position: absolute; inset: 0; opacity: 0; width: 100%; cursor: pointer; }
+
+/* ---------- Klare Wege: Hinzufügen / Im Laden / Produkt aufnehmen ---------- */
+.add-ways { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0 4px; }
+.way { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; padding: 10px 12px; border: 1px solid rgba(110, 75, 40, .22); border-radius: 14px; background: var(--surface-2, #fff); box-shadow: var(--shadow-sm); font: inherit; color: var(--text); cursor: pointer; }
+.way i { font-style: normal; font-size: 1.5rem; line-height: 1; }
+.way b { font-size: .95rem; }
+.way small { color: var(--text-2); font-size: .78rem; line-height: 1.25; }
+.way:active { transform: translateY(1px); }
+.way-main { grid-column: 1 / -1; flex-direction: row; flex-wrap: wrap; align-items: center; column-gap: 10px; background: var(--accent); color: #fff; border-color: transparent; }
+.way-main small { color: rgba(255, 255, 255, .85); width: 100%; padding-left: 2.2rem; margin-top: -4px; }
+.in-store { margin: 14px 0 0; font-weight: 800; font-size: .85rem; letter-spacing: .02em; text-transform: uppercase; color: var(--text-2); }
+.tap-hint { margin: 8px 0 0; padding: 8px 10px; border-radius: 10px; background: #fbe9d0; font-size: .95rem; line-height: 1.35; }
+.tile-quick { background: #fbe9d0; cursor: pointer; }
+.way { display: grid; grid-template-columns: auto 1fr; column-gap: 8px; align-items: center; padding: 8px 10px; }
+.way i { grid-row: span 2; font-size: 1.35rem; }
+.way b { font-size: .9rem; line-height: 1.2; }
+.way small { font-size: .74rem; }
+.way-main { display: grid; padding: 12px; }
+.way-main small { width: auto; padding: 0; margin: 0; }

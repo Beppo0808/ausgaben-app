@@ -556,6 +556,9 @@ const Shop = (() => {
     $('#catSeries').onclick = () => Product.startSeries();
     $('#catSingle').onclick = () => Product.startLive();
     $('#catNew').onclick = () => Catalog.openNew();
+    $('#catNewPhoto').onclick = () => { Catalog.openNew(); $('#cePhoto').click(); };
+    $('#shopFromProds').onclick = () => setTab('prods');
+    $('#homeZettel').addEventListener('change', (e) => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; showView('shop'); setTab('list'); openImport(f); });
     $('#storeDlgList').addEventListener('change', (e) => { const i = e.target.closest('[data-logo]'); if (i && i.files[0]) setLogo(i.dataset.logo, i.files[0]); });
     $('#storeDlgList').addEventListener('click', (e) => {
       const nl = e.target.closest('[data-nologo]'), rm = e.target.closest('[data-rm]');
